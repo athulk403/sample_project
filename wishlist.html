@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Wishlist - SmartStock</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="sidebar-backdrop" class="sidebar-backdrop" onclick="toggleSidebar()"></div>
+  <div class="app-wrapper">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="content-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0">Saved Wishlist Items</h6>
+          <a href="catalogue.html" class="btn btn-outline-primary btn-sm">&larr; Back to Catalogue</a>
+        </div>
+
+        <div class="app-card p-3">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Availability</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody id="wishlist-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const user = initAppLayout("My Wishlist", ["customer"]);
+      if (!user) return;
+      renderWishlist();
+    });
+
+    function renderWishlist() {
+      const data = getData();
+      const catMap = Object.fromEntries(data.categories.map((c) => [c.id, c.name]));
+      const items = data.products.filter((p) => p.active && data.wishlist.includes(p.id));
+      const body = document.getElementById("wishlist-body");
+
+      if (items.length === 0) {
+        body.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Your wishlist is empty. Browse the catalogue to add items!</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = items
+        .map((p) => {
+          const inStock = p.stockQty > 0;
+          return `
+            <tr>
+              <td class="fw-semibold"><i class="fa-solid ${p.icon || "fa-box"} text-primary me-2"></i>${p.name}</td>
+              <td>${catMap[p.categoryId] || ""}</td>
+              <td class="fw-semibold">${formatCurrency(p.price)}</td>
+              <td>
+                ${
+                  inStock
+                    ? `<span class="status-badge status-in-stock">In Stock</span>`
+                    : `<span class="status-badge status-out-stock">Out of Stock</span>`
+                }
+              </td>
+              <td class="text-end">
+                <button onclick="removeFromWishlist(${p.id})" class="btn btn-outline-danger btn-sm">
+                  <i class="fa-solid fa-trash me-1"></i> Remove
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function removeFromWishlist(id) {
+      const data = getData();
+      data.wishlist = data.wishlist.filter((pid) => pid !== id);
+      saveData(data);
+      showToast("Removed from wishlist.", "warning");
+      renderWishlist();
+    }
+  </script>
+</body>
+</html>

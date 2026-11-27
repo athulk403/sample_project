@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Form - SmartStock</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="sidebar-backdrop" class="sidebar-backdrop" onclick="toggleSidebar()"></div>
+  <div class="app-wrapper">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="content-body">
+        <div class="app-card p-4 mx-auto" style="max-width: 720px;">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0" id="form-heading">Add New Product</h5>
+            <a href="products.html" class="btn btn-outline-secondary btn-sm">&larr; Back to Products</a>
+          </div>
+
+          <form id="product-form">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">SKU *</label>
+                <input type="text" id="p-sku" class="form-control" placeholder="e.g. SKU-601" required>
+              </div>
+              <div class="col-md-8">
+                <label class="form-label small fw-semibold">Product Name *</label>
+                <input type="text" id="p-name" class="form-control" placeholder="e.g. Basmati Rice 1kg" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Category *</label>
+                <select id="p-category" class="form-select" required></select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Supplier *</label>
+                <select id="p-supplier" class="form-select" required></select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Selling Price (₹) *</label>
+                <input type="number" step="0.01" min="0" id="p-price" class="form-control" required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Cost Price (₹) *</label>
+                <input type="number" step="0.01" min="0" id="p-cost" class="form-control" required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Unit *</label>
+                <input type="text" id="p-unit" class="form-control" value="pkt" required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Initial / Current Stock</label>
+                <input type="number" min="0" id="p-stock" class="form-control" value="0" required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Reorder Level *</label>
+                <input type="number" min="0" id="p-reorder" class="form-control" value="10" required>
+              </div>
+              <div class="col-md-4 d-flex align-items-end">
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" id="p-active" checked>
+                  <label class="form-check-label small fw-semibold" for="p-active">Active Product</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 d-flex gap-2">
+              <button type="submit" class="btn btn-primary px-4"><i class="fa-solid fa-save me-1"></i> Save Product</button>
+              <a href="products.html" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const user = initAppLayout("Product Form", ["admin"]);
+      if (!user) return;
+
+      const data = getData();
+      const params = new URLSearchParams(window.location.search);
+      const editId = params.get("id") ? Number(params.get("id")) : null;
+
+      const catSelect = document.getElementById("p-category");
+      const supSelect = document.getElementById("p-supplier");
+      catSelect.innerHTML = data.categories.map((c) => `<option value="${c.id}">${c.name}</option>`).join("");
+      supSelect.innerHTML = data.suppliers.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
+
+      let editingProduct = null;
+      if (editId) {
+        editingProduct = data.products.find((p) => p.id === editId);
+        if (editingProduct) {
+          document.getElementById("form-heading").textContent = `Edit Product: ${editingProduct.name}`;
+          document.getElementById("p-sku").value = editingProduct.sku;
+          document.getElementById("p-name").value = editingProduct.name;
+          catSelect.value = editingProduct.categoryId;
+          supSelect.value = editingProduct.supplierId;
+          document.getElementById("p-price").value = editingProduct.price;
+          document.getElementById("p-cost").value = editingProduct.cost;
+          document.getElementById("p-unit").value = editingProduct.unit;
+          document.getElementById("p-stock").value = editingProduct.stockQty;
+          document.getElementById("p-reorder").value = editingProduct.reorderLevel;
+          document.getElementById("p-active").checked = editingProduct.active;
+        }
+      }
+
+      document.getElementById("product-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const sku = document.getElementById("p-sku").value.trim().toUpperCase();
+        const name = document.getElementById("p-name").value.trim();
+        const categoryId = Number(catSelect.value);
+        const supplierId = Number(supSelect.value);
+        const price = Number(document.getElementById("p-price").value);
+        const cost = Number(document.getElementById("p-cost").value);
+        const unit = document.getElementById("p-unit").value.trim() || "pcs";
+        const stockQty = parseInt(document.getElementById("p-stock").value, 10);
+        const reorderLevel = parseInt(document.getElementById("p-reorder").value, 10);
+        const active = document.getElementById("p-active").checked;
+
+        if (!sku || !name || price < 0 || cost < 0 || stockQty < 0 || reorderLevel < 0) {
+          showToast("Please enter valid non-negative values for all fields.", "error");
+          return;
+        }
+
+        const duplicate = data.products.find((p) => p.sku.toUpperCase() === sku && p.id !== editId);
+        if (duplicate) {
+          showToast(`SKU '${sku}' already exists!`, "error");
+          return;
+        }
+
+        if (editingProduct) {
+          Object.assign(editingProduct, { sku, name, categoryId, supplierId, price, cost, unit, stockQty, reorderLevel, active });
+          saveData(data);
+          addActivityLog("Product Updated", `Updated ${sku} - ${name}`);
+          showToast("Product updated successfully!", "success");
+        } else {
+          data.products.push({
+            id: Date.now(),
+            sku,
+            name,
+            categoryId,
+            supplierId,
+            price,
+            cost,
+            stockQty,
+            reorderLevel,
+            unit,
+            active,
+            historyDays: 0,
+            avgDailyDemand: 3,
+            icon: "fa-box"
+          });
+          saveData(data);
+          addActivityLog("Product Added", `Added ${sku} - ${name}`);
+          showToast("Product added successfully!", "success");
+        }
+
+        setTimeout(() => (window.location.href = "products.html"), 500);
+      });
+    });
+  </script>
+</body>
+</html>

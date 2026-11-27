@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Suppliers - SmartStock</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="sidebar-backdrop" class="sidebar-backdrop" onclick="toggleSidebar()"></div>
+  <div class="app-wrapper">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="topbar" class="topbar"></header>
+      <main class="content-body">
+        <div class="row g-4">
+          <div class="col-lg-4">
+            <div class="app-card p-3">
+              <h6 class="fw-bold mb-3" id="sup-form-title">Add New Supplier</h6>
+              <form id="supplier-form">
+                <input type="hidden" id="sup-id">
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Supplier Name *</label>
+                  <input type="text" id="sup-name" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Contact Person</label>
+                  <input type="text" id="sup-contact" class="form-control form-control-sm">
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Phone *</label>
+                  <input type="text" id="sup-phone" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Email *</label>
+                  <input type="email" id="sup-email" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Address</label>
+                  <input type="text" id="sup-address" class="form-control form-control-sm">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Lead Time (Days) *</label>
+                  <input type="number" min="0" id="sup-lead" class="form-control form-control-sm" value="3" required>
+                </div>
+                <div class="d-flex gap-2">
+                  <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="fa-solid fa-save me-1"></i> Save Supplier</button>
+                  <button type="button" onclick="resetSupplierForm()" class="btn btn-outline-secondary btn-sm">Clear</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="col-lg-8">
+            <div class="app-card p-3">
+              <h6 class="fw-bold mb-3">Registered Suppliers</h6>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Supplier</th>
+                      <th>Phone &amp; Email</th>
+                      <th>Address</th>
+                      <th>Lead Time</th>
+                      <th class="text-end">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="suppliers-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const user = initAppLayout("Supplier Management", ["admin"]);
+      if (!user) return;
+      renderSuppliers();
+
+      document.getElementById("supplier-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = document.getElementById("sup-id").value;
+        const name = document.getElementById("sup-name").value.trim();
+        const contactPerson = document.getElementById("sup-contact").value.trim();
+        const phone = document.getElementById("sup-phone").value.trim();
+        const email = document.getElementById("sup-email").value.trim();
+        const address = document.getElementById("sup-address").value.trim();
+        const leadTimeDays = parseInt(document.getElementById("sup-lead").value, 10);
+
+        if (!name || !phone || !email || isNaN(leadTimeDays) || leadTimeDays < 0) {
+          showToast("Please enter valid supplier details and non-negative lead time.", "error");
+          return;
+        }
+
+        const data = getData();
+        if (id) {
+          const sup = data.suppliers.find((s) => s.id === Number(id));
+          if (sup) {
+            Object.assign(sup, { name, contactPerson, phone, email, address, leadTimeDays });
+            saveData(data);
+            addActivityLog("Supplier Updated", `Updated supplier ${name} (Lead time: ${leadTimeDays} days)`);
+            showToast("Supplier updated!", "success");
+          }
+        } else {
+          data.suppliers.push({ id: Date.now(), name, contactPerson, phone, email, address, leadTimeDays });
+          saveData(data);
+          addActivityLog("Supplier Added", `Added supplier ${name}`);
+          showToast("Supplier added!", "success");
+        }
+        resetSupplierForm();
+        renderSuppliers();
+      });
+    });
+
+    function renderSuppliers() {
+      const data = getData();
+      document.getElementById("suppliers-body").innerHTML = data.suppliers
+        .map(
+          (s) => `
+          <tr>
+            <td>
+              <div class="fw-semibold">${s.name}</div>
+              <small class="text-muted">${s.contactPerson || "-"}</small>
+            </td>
+            <td class="small">
+              <div><i class="fa-solid fa-phone me-1 text-muted"></i>${s.phone}</div>
+              <div><i class="fa-solid fa-envelope me-1 text-muted"></i>${s.email}</div>
+            </td>
+            <td class="small">${s.address || "-"}</td>
+            <td><span class="badge bg-light text-dark border">${s.leadTimeDays} days</span></td>
+            <td class="text-end">
+              <button onclick="editSupplier(${s.id})" class="btn btn-outline-primary btn-sm">
+                <i class="fa-solid fa-pen"></i> Edit
+              </button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function editSupplier(id) {
+      const s = getData().suppliers.find((item) => item.id === id);
+      if (!s) return;
+      document.getElementById("sup-form-title").textContent = "Edit Supplier";
+      document.getElementById("sup-id").value = s.id;
+      document.getElementById("sup-name").value = s.name;
+      document.getElementById("sup-contact").value = s.contactPerson;
+      document.getElementById("sup-phone").value = s.phone;
+      document.getElementById("sup-email").value = s.email;
+      document.getElementById("sup-address").value = s.address;
+      document.getElementById("sup-lead").value = s.leadTimeDays;
+    }
+
+    function resetSupplierForm() {
+      document.getElementById("sup-form-title").textContent = "Add New Supplier";
+      document.getElementById("supplier-form").reset();
+      document.getElementById("sup-id").value = "";
+      document.getElementById("sup-lead").value = 3;
+    }
+  </script>
+</body>
+</html>
